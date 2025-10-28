@@ -1111,6 +1111,7 @@ static int or1k_target_create(struct target *target)
 	or1k_tap_vjtag_register();
 	or1k_tap_xilinx_bscan_register();
 	or1k_tap_mohor_register();
+	or1k_tap_gecko_register();
 
 	or1k_du_adv_register();
 

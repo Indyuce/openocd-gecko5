@@ -147,6 +147,8 @@ static int find_status_bit(void *_buf, int len)
 	return ret;
 }
 
+static void test_select_module(struct or1k_jtag *jtag_info);
+
 static int or1k_adv_jtag_init(struct or1k_jtag *jtag_info)
 {
 	struct or1k_tap_ip *tap_ip = jtag_info->tap_ip;
@@ -182,6 +184,8 @@ static int or1k_adv_jtag_init(struct or1k_jtag *jtag_info)
 
 	LOG_DEBUG("Init done");
 
+	test_select_module(jtag_info);
+
 	return ERROR_OK;
 
 }
@@ -215,6 +219,23 @@ static int adbg_select_module(struct or1k_jtag *jtag_info, int chain)
 	jtag_info->or1k_jtag_module_selected = chain;
 
 	return ERROR_OK;
+}
+
+static void test_select_module(struct or1k_jtag *jtag_info) {
+
+	LOG_DEBUG("--------------------");
+	LOG_DEBUG("trying to select module DC_CPU0");
+
+	adbg_select_module(jtag_info, DC_CPU0);
+
+	struct scan_field field;
+	field.num_bits = (DBG_MODULE_SELECT_REG_SIZE + 1);
+	field.out_value = &data;
+	field.in_value = NULL;
+	jtag_add_dr_scan(jtag_info->tap, 1, &field, TAP_IDLE);
+
+
+	LOG_DEBUG("--------------------");
 }
 
 /* Set the index of the desired register in the currently selected module

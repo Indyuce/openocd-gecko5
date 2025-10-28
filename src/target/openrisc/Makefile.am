@@ -6,6 +6,7 @@ noinst_LTLIBRARIES += %D%/libopenrisc.la
 	%D%/or1k_du_adv.c \
 	%D%/or1k_tap_mohor.c \
 	%D%/or1k_tap_vjtag.c \
+	%D%/or1k_tap_gecko.c \
 	%D%/or1k_tap_xilinx_bscan.c \
 	%D%/jsp_server.c \
 	%D%/or1k.h \

@@ -18,6 +18,7 @@
 int or1k_tap_vjtag_register(void);
 int or1k_tap_xilinx_bscan_register(void);
 int or1k_tap_mohor_register(void);
+int or1k_tap_gecko_register(void);
 
 /* Linear list over all available or1k taps */
 extern struct list_head tap_list;
