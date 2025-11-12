@@ -147,7 +147,31 @@ static int find_status_bit(void *_buf, int len)
 	return ret;
 }
 
-static void test_select_module(struct or1k_jtag *jtag_info);
+// Fonction pour afficher N bits à partir d'une adresse mémoire donnée
+void print_bits(void* addr, size_t n_bits) {
+    uint8_t* byte_ptr = (uint8_t*)addr; // On travaille octet par octet
+    size_t bit_count = 0;
+
+    while (bit_count < n_bits) {
+        uint8_t byte = *byte_ptr;
+        for (int i = 7; i >= 0 && bit_count < n_bits; i--) { // On parcourt les bits du plus significatif au moins significatif
+            printf("%d", (byte >> i) & 1);
+            bit_count++;
+        }
+        byte_ptr++; // On passe à l'octet suivant
+		if (bit_count < n_bits) printf("_");
+    }
+}
+
+/*
+void print_bits(uint64_t value, int nbits) {
+    for (int i = nbits-1; i >= 0; i--) {
+        printf("%d", (uint32_t) (value >> i) & 1);
+        if (i % 8 == 0 && i != 0) printf("_");
+    }
+}*/
+
+static void test_select_module(struct or1k_jtag *jtag_info, uint8_t *in_buffer, int chain);
 
 static int or1k_adv_jtag_init(struct or1k_jtag *jtag_info)
 {
@@ -184,10 +208,40 @@ static int or1k_adv_jtag_init(struct or1k_jtag *jtag_info)
 
 	LOG_DEBUG("Init done");
 
-	test_select_module(jtag_info);
+	/////////////////////////////////////////////////////////////////////////////
+	// test code
+	/////////////////////////////////////////////////////////////////////////////
+	LOG_DEBUG("--------------------");
+	LOG_DEBUG("testing module selects");
+	//uint8_t *idcode_buffer = calloc(8, 1);
+	uint64_t buff = 0;
+	uint8_t *idcode_buffer = (uint8_t*) &buff;
+
+	uint64_t prev_command = 0;
+
+	for (uint64_t i = 0; i < 10; i++) {
+
+		uint64_t i_eff = i ;
+
+		test_select_module(jtag_info, idcode_buffer, i_eff);
+		printf(" -> ");
+		uint64_t jtag_result = buff;// buf_get_u64(idcode_buffer, 0, 64);
+		uint64_t jtag_expect = prev_command;
+		prev_command = i_eff;
+
+		printf("0x%016llx", (unsigned long long) buff);
+		//print_bits(idcode_buffer, 52);
+		
+		if (jtag_result != jtag_expect) {
+			printf("-> error!\n");
+		} else {
+			printf(" -> ok\n");
+		}
+	}
+
+	LOG_DEBUG("--------------------");
 
 	return ERROR_OK;
-
 }
 
 /* Selects one of the modules in the debug unit
@@ -221,21 +275,32 @@ static int adbg_select_module(struct or1k_jtag *jtag_info, int chain)
 	return ERROR_OK;
 }
 
-static void test_select_module(struct or1k_jtag *jtag_info) {
+static void test_select_module(struct or1k_jtag *jtag_info, uint8_t *in_buffer, int chain) {
+	uint64_t data = chain;
 
-	LOG_DEBUG("--------------------");
-	LOG_DEBUG("trying to select module DC_CPU0");
-
-	adbg_select_module(jtag_info, DC_CPU0);
+	printf("jtgcmd | ");
+	
+	//print_bits( &data, 52);
+	printf("0x%016llx", (unsigned long long) data);
 
 	struct scan_field field;
-	field.num_bits = (DBG_MODULE_SELECT_REG_SIZE + 1);
-	field.out_value = &data;
-	field.in_value = NULL;
+
+	field.num_bits = 52;
+	field.out_value = (uint8_t *) &data;
+	field.in_value = in_buffer;
+	
 	jtag_add_dr_scan(jtag_info->tap, 1, &field, TAP_IDLE);
+	
+	int retval = jtag_execute_queue();
+	if (retval != ERROR_OK) {
 
+		LOG_DEBUG("error while selecting module");
+		return ;
+	}
 
-	LOG_DEBUG("--------------------");
+	jtag_info->or1k_jtag_module_selected = chain;
+
+	return ;
 }
 
 /* Set the index of the desired register in the currently selected module

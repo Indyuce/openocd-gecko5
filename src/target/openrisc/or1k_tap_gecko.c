@@ -41,7 +41,7 @@ static int test_get_id_code(struct or1k_jtag *jtag_info) {
 
 	LOG_DEBUG("reading IDCODE from gecko tap dr");
 
-	uint8_t *idcode_buffer = calloc(4, 2);
+	uint8_t *idcode_buffer = calloc(4, 1);
 	if (!idcode_buffer)
 		return ERROR_JTAG_INIT_FAILED;
 
@@ -52,8 +52,7 @@ static int test_get_id_code(struct or1k_jtag *jtag_info) {
 	jtag_add_dr_scan(jtag_info->tap, 1, &field, TAP_IDLE);
 	jtag_execute_queue();
 
-	uint32_t idcode = buf_get_u32(idcode_buffer, 0, 32);
-	LOG_DEBUG("read 0x%08x", (unsigned int) idcode);
+	LOG_DEBUG("read 0x%08x", (unsigned int) buf_get_u32(idcode_buffer, 0, 32));
 	LOG_DEBUG("---------------");
 
 	return 0;
