@@ -18,6 +18,7 @@
 #define OR1K_TAP_INST_DEBUG	0x32
 #define OR1K_TAP_INST_IDCODE	0b11100000
 
+/*
 static int test_get_id_code(struct or1k_jtag *jtag_info) {
 
 	LOG_DEBUG("---------------");
@@ -56,7 +57,7 @@ static int test_get_id_code(struct or1k_jtag *jtag_info) {
 	LOG_DEBUG("---------------");
 
 	return 0;
-}
+}*/
 
 static int or1k_tap_gecko_init(struct or1k_jtag *jtag_info)
 {
@@ -70,7 +71,7 @@ static int or1k_tap_gecko_init(struct or1k_jtag *jtag_info)
 	jtag_add_tlr();
 
 	// test get id code
-	test_get_id_code(jtag_info);
+	//test_get_id_code(jtag_info);
 
 	struct jtag_tap *tap = jtag_info->tap;
 	struct scan_field field;

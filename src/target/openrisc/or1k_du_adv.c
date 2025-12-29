@@ -147,6 +147,7 @@ static int find_status_bit(void *_buf, int len)
 	return ret;
 }
 
+/*
 // Fonction pour afficher N bits à partir d'une adresse mémoire donnée
 void print_bits(void* addr, size_t n_bits) {
     uint8_t* byte_ptr = (uint8_t*)addr; // On travaille octet par octet
@@ -163,15 +164,15 @@ void print_bits(void* addr, size_t n_bits) {
     }
 }
 
-/*
 void print_bits(uint64_t value, int nbits) {
     for (int i = nbits-1; i >= 0; i--) {
         printf("%d", (uint32_t) (value >> i) & 1);
         if (i % 8 == 0 && i != 0) printf("_");
     }
-}*/
+}
 
 static void test_select_module(struct or1k_jtag *jtag_info, uint8_t *in_buffer, int chain);
+*/
 
 static int or1k_adv_jtag_init(struct or1k_jtag *jtag_info)
 {
@@ -211,6 +212,7 @@ static int or1k_adv_jtag_init(struct or1k_jtag *jtag_info)
 	/////////////////////////////////////////////////////////////////////////////
 	// test code
 	/////////////////////////////////////////////////////////////////////////////
+	/*
 	LOG_DEBUG("--------------------");
 	LOG_DEBUG("testing module selects");
 	//uint8_t *idcode_buffer = calloc(8, 1);
@@ -240,6 +242,7 @@ static int or1k_adv_jtag_init(struct or1k_jtag *jtag_info)
 	}
 
 	LOG_DEBUG("--------------------");
+	*/
 
 	return ERROR_OK;
 }
@@ -275,6 +278,7 @@ static int adbg_select_module(struct or1k_jtag *jtag_info, int chain)
 	return ERROR_OK;
 }
 
+/*
 static void test_select_module(struct or1k_jtag *jtag_info, uint8_t *in_buffer, int chain) {
 	uint64_t data = chain;
 
@@ -302,6 +306,7 @@ static void test_select_module(struct or1k_jtag *jtag_info, uint8_t *in_buffer, 
 
 	return ;
 }
+*/
 
 /* Set the index of the desired register in the currently selected module
  * 1 bit module select command
@@ -501,6 +506,7 @@ static int adbg_wb_burst_read(struct or1k_jtag *jtag_info, int size,
 {
 	int retry_full_crc = 0;
 	int retry_full_busy = 0;
+	int retry_full_bus_err = 0;
 	int retval;
 	uint8_t opcode;
 
@@ -552,6 +558,16 @@ static int adbg_wb_burst_read(struct or1k_jtag *jtag_info, int size,
 
 retry_read_full:
 
+/*
+	{
+		uint32_t err_data[2] = {0, 0};
+		retval = adbg_ctrl_read(jtag_info, DBG_WB_REG_ERROR, err_data, 33);
+		if (retval != ERROR_OK)
+			goto out;
+		LOG_WARNING("initial 2 error register 0x%08" PRIx32 " and 0x%08" PRIx32 " aaa ", err_data[0], err_data[1]);
+	}
+*/
+
 	/* Send the BURST READ command, returns TAP to idle state */
 	retval = adbg_burst_command(jtag_info, opcode, start_address, count);
 	if (retval != ERROR_OK)
@@ -566,6 +582,16 @@ retry_read_full:
 	retval = jtag_execute_queue();
 	if (retval != ERROR_OK)
 		goto out;
+
+/*
+	{
+		uint32_t err_data[2] = {0, 0};
+		retval = adbg_ctrl_read(jtag_info, DBG_WB_REG_ERROR, err_data, 33);
+		if (retval != ERROR_OK)
+			goto out;
+		LOG_WARNING("initial 3 error register 0x%08" PRIx32 " and 0x%08" PRIx32 " aaa ", err_data[0], err_data[1]);
+	}
+*/
 
 	/* Look for the start bit in the first (STATUS_BYTES * 8) bits */
 	int shift = find_status_bit(in_buffer, STATUS_BYTES);
@@ -609,7 +635,6 @@ retry_read_full:
 
 		uint32_t err_data[2] = {0, 0};
 		uint32_t addr;
-		int bus_error_retries = 0;
 
 		/* First, just get 1 bit...read address only if necessary */
 		retval = adbg_ctrl_read(jtag_info, DBG_WB_REG_ERROR, err_data, 1);
@@ -626,8 +651,8 @@ retry_read_full:
 			addr = (err_data[0] >> 1) | (err_data[1] << 31);
 			LOG_WARNING("WB bus error during burst read, address 0x%08" PRIx32 ", retrying!", addr);
 
-			bus_error_retries++;
-			if (bus_error_retries > MAX_BUS_ERRORS) {
+			retry_full_bus_err++;
+			if (retry_full_bus_err > MAX_BUS_ERRORS) {
 				LOG_ERROR("Max WB bus errors reached during burst read");
 				retval = ERROR_FAIL;
 				goto out;
